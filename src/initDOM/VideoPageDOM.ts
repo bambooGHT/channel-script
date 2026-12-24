@@ -30,7 +30,7 @@ export const videoPageDOM: ListenReqFun = async (data: VideoStatus, retry = 0) =
   if (!videoId || idList.includes(videoId)) return;
 
   const m3u8 = await getM3u8Data(videoId, document.URL.includes("audio/"));
-  if (m3u8.includes("Error")) {
+  if (m3u8.data.includes("Error")) {
     idList.push("videoId");
     return;
   };
@@ -39,7 +39,10 @@ export const videoPageDOM: ListenReqFun = async (data: VideoStatus, retry = 0) =
   addPageDOM(title, parentElement as HTMLDivElement, m3u8);
 };
 
-const addPageDOM = (title: string, parentElement: HTMLDivElement, m3u8Data: string) => {
+const addPageDOM = (title: string, parentElement: HTMLDivElement, m3u8Data: {
+  data: any;
+  isNewApi: boolean;
+}) => {
   if (parentElement.querySelector("#downloadDOM")) return;
 
   const firstElement = parentElement.children[0];
@@ -49,16 +52,16 @@ const addPageDOM = (title: string, parentElement: HTMLDivElement, m3u8Data: stri
   let isDown = false;
   const m3u8: M3u8 = {
     currentIndex: 0,
-    urls: getResolutionUrls(m3u8Data)
+    urls: getResolutionUrls(m3u8Data.data)
   };
 
   if (!m3u8.urls.length) {
-    m3u8.urls.push({ resolution: "audio", url: m3u8Data });
+    m3u8.urls.push({ resolution: "audio", url: m3u8Data.data });
   }
   dom.appendChild(sharpnessSelectDOM(m3u8));
   dom.appendChild(createDOM("play", () => {
     const DOM = document.querySelector("#video-player-wrapper") as HTMLDivElement;
-    initVideo(m3u8.urls[m3u8.currentIndex].url, DOM);
+    initVideo(m3u8.urls[m3u8.currentIndex].url, DOM, m3u8Data.isNewApi);
   }));
   dom.appendChild(createDOM("下载1 (Chrome | edge | Opera)", async () => {
     if (isDown) {

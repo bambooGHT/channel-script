@@ -47,29 +47,29 @@ export const clacSize = (size: number) => {
   return `${(size / Math.pow(bye, i)).toFixed(2)}${aMultiples[i]}`;
 };
 
-export const getM3u8Data = async (id: string, isAudio?: boolean) => {
+export const getM3u8Data = async (id: string, isAudio?: boolean): Promise<{ data: any, isNewApi: boolean; }> => {
   if (isAudio) return getM3u8DataToAudio(id);
 
   if (window.domandContentAccess) {
     const { id, url } = window.domandContentAccess;
     const current_id = document.location.pathname.split("video/")[1];
     if (current_id === id) {
-      return url;
+      return { data: url, isNewApi: true };
     }
   }
 
   const url = `${window.apiPrefix}fc/video_pages/${id}/session_ids`;
   const { data: { session_id } } = await req(url, "POST");
   const url2 = `https://hls-auth.cloud.stream.co.jp/auth/index.m3u8?session_id=${session_id}`;
-  return (await fetch(url2)).text();
+  return { data: await (await fetch(url2)).text(), isNewApi: false };
 };
 const getM3u8DataToAudio = async (id: string) => {
   const { data: { resource } } = await req(`${window.apiPrefix}fc/video_pages/${id}/content_access`, "GET");
-  return resource;
+  return { data: resource, isNewApi: false };
 };
 
 export const getM3u8HighUrl = async (id: string) => {
-  const m3u8Data = await getM3u8Data(id);
+  const { data: m3u8Data, isNewApi } = await getM3u8Data(id);
   const urls = getResolutionUrls(m3u8Data);
   return urls[0].url;
 };

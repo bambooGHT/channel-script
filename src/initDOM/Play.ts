@@ -1,4 +1,4 @@
-export const initVideo = (m3u8Data: string, element: HTMLDivElement) => {
+export const initVideo = (m3u8Data: string, element: HTMLDivElement, isNewApi: boolean) => {
   const video = createVideo(element);
   // const blob = new Blob([m3u8Data], { type: "application/x-mpegURL" });
   // const url = URL.createObjectURL(blob);
@@ -21,14 +21,13 @@ export const initVideo = (m3u8Data: string, element: HTMLDivElement) => {
     disablepictureinpicture: false,
     pip: true,
     enableDocumentPictureInPicture: false,
-    html5: {
+    html5: isNewApi ? {
       vhs: {
         withCredentials: true,
       },
-    },
+    } : null,
   });
   // }, () => URL.revokeObjectURL(url));
-
   return player;
 };
 const createVideo = (element: HTMLDivElement) => {

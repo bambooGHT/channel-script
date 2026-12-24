@@ -9,7 +9,7 @@ export default defineConfig({
       userscript: {
         name: "channel-script",
         namespace: "https://github.com/bambooGHT",
-        version: "1.3.90",
+        version: "1.3.91",
         description: "修复视频页面不显示按钮的问题",
         author: "bambooGHT",
         match: [

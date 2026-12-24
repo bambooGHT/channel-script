@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         channel-script
 // @namespace    https://github.com/bambooGHT
-// @version      1.3.90
+// @version      1.3.91
 // @author       bambooGHT
 // @description  修复视频页面不显示按钮的问题
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=nicochannel.jp
@@ -2095,20 +2095,20 @@ video::-webkit-media-text-track-display {
       const { id: id2, url: url3 } = window.domandContentAccess;
       const current_id = document.location.pathname.split("video/")[1];
       if (current_id === id2) {
-        return url3;
+        return { data: url3, isNewApi: true };
       }
     }
     const url = `${window.apiPrefix}fc/video_pages/${id}/session_ids`;
     const { data: { session_id } } = await req(url, "POST");
     const url2 = `https://hls-auth.cloud.stream.co.jp/auth/index.m3u8?session_id=${session_id}`;
-    return (await fetch(url2)).text();
+    return { data: await (await fetch(url2)).text(), isNewApi: false };
   };
   const getM3u8DataToAudio = async (id) => {
     const { data: { resource } } = await req(`${window.apiPrefix}fc/video_pages/${id}/content_access`, "GET");
-    return resource;
+    return { data: resource, isNewApi: false };
   };
   const getM3u8HighUrl = async (id) => {
-    const m3u8Data = await getM3u8Data(id);
+    const { data: m3u8Data, isNewApi } = await getM3u8Data(id);
     const urls = getResolutionUrls(m3u8Data);
     return urls[0].url;
   };
@@ -2378,7 +2378,7 @@ video::-webkit-media-text-track-display {
     input.style.zIndex = "1050";
     return input;
   };
-  const initVideo = (m3u8Data, element) => {
+  const initVideo = (m3u8Data, element, isNewApi) => {
     const video = createVideo(element);
     const player = videojs(video, {
       controlBar: {
@@ -2399,11 +2399,11 @@ video::-webkit-media-text-track-display {
       disablepictureinpicture: false,
       pip: true,
       enableDocumentPictureInPicture: false,
-      html5: {
+      html5: isNewApi ? {
         vhs: {
           withCredentials: true
         }
-      }
+      } : null
     });
     return player;
   };
@@ -2545,7 +2545,7 @@ video::-webkit-media-text-track-display {
     if (!videoId || idList.includes(videoId))
       return;
     const m3u8 = await getM3u8Data(videoId, document.URL.includes("audio/"));
-    if (m3u8.includes("Error")) {
+    if (m3u8.data.includes("Error")) {
       idList.push("videoId");
       return;
     }
@@ -2562,15 +2562,15 @@ video::-webkit-media-text-track-display {
     let isDown2 = false;
     const m3u8 = {
       currentIndex: 0,
-      urls: getResolutionUrls(m3u8Data)
+      urls: getResolutionUrls(m3u8Data.data)
     };
     if (!m3u8.urls.length) {
-      m3u8.urls.push({ resolution: "audio", url: m3u8Data });
+      m3u8.urls.push({ resolution: "audio", url: m3u8Data.data });
     }
     dom.appendChild(sharpnessSelectDOM(m3u8));
     dom.appendChild(createDOM("play", () => {
       const DOM = document.querySelector("#video-player-wrapper");
-      initVideo(m3u8.urls[m3u8.currentIndex].url, DOM);
+      initVideo(m3u8.urls[m3u8.currentIndex].url, DOM, m3u8Data.isNewApi);
     }));
     dom.appendChild(createDOM("下载1 (Chrome | edge | Opera)", async () => {
       if (isDown2) {
